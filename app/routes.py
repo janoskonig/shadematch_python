@@ -62,9 +62,10 @@ main = Blueprint('main', __name__)
 
 
 @main.app_context_processor
-def inject_client_storage_version():
+def inject_app_defaults():
     return {
         'client_storage_version': current_app.config.get('CLIENT_STORAGE_VERSION', '1'),
+        'research_contact_email': RESEARCH_CONTACT_EMAIL,
     }
 
 
@@ -309,6 +310,42 @@ def index():
             os.path.join(current_app.static_folder, 'img', 'semmelweis-logo.png')
         ),
     )
+
+
+@main.route('/api/contact', methods=['POST'])
+def contact():
+    """Accept a short note from guests and players, separately from study data."""
+    if not request.is_json:
+        return jsonify(status='error'), 415
+    if request.content_length is None or request.content_length > 16384:
+        return jsonify(status='error'), 413
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or data.get('website'):
+        return jsonify(status='error'), 400
+
+    email = data.get('email')
+    message = data.get('message')
+    if not isinstance(email, str) or not isinstance(message, str):
+        return jsonify(status='error'), 400
+    email, message = email.strip(), message.strip()
+    # Reply-To must be a single bare address, never a list or display name.
+    if (len(email) > 254 or not re.fullmatch(
+            r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", email)
+            or '..' in email or email.startswith('.') or '.@' in email
+            or not message or len(message) > 1000 or '\x00' in message):
+        return jsonify(status='error'), 400
+
+    if not _rate_limit_allow(f'contact:{request.remote_addr}', max_hits=3, window_sec=600):
+        return jsonify(status='error'), 429
+    try:
+        email_utils.send_player_message(
+            to_email=RESEARCH_CONTACT_EMAIL, reply_to=email, message=message,
+        )
+    except Exception as exc:
+        # SMTP errors can contain private addresses and message fragments.
+        current_app.logger.warning('Player contact delivery failed (%s)', type(exc).__name__)
+        return jsonify(status='error'), 503
+    return jsonify(status='success')
 
 
 def _challenge_stats_line(link):
@@ -1284,7 +1321,6 @@ def register():
     birthdate_raw = (data.get('birthdate') or '').strip()
     gender = (data.get('gender') or '').strip().lower()
     email = _normalize_email(data.get('email'))
-    email_opt_in_reminders = bool(data.get('email_opt_in_reminders', False))
     consent_version = (data.get('consent_version') or '').strip()
 
     if not birthdate_raw:
@@ -1335,7 +1371,8 @@ def register():
         gender=gender,
         nickname=nickname,
         email=email,
-        email_opt_in_reminders=email_opt_in_reminders,
+        # Older cached forms still send a preselected opt-in.
+        email_opt_in_reminders=False,
     )
     # Persist the user and the consent audit record in a single transaction so
     # we can never end up with a registered user that has no consent row.
@@ -1361,7 +1398,6 @@ def register():
             'Email': email or '(none)',
             'Gender': gender,
             'Age': age,
-            'Reminders opt-in': 'yes' if email_opt_in_reminders else 'no',
             'Registered at': (user.created_at.isoformat(sep=' ', timespec='seconds')
                               if user.created_at else 'n/a') + ' UTC',
         })
@@ -1649,7 +1685,7 @@ def email_unsubscribe():
         return render_template(
             'email_unsubscribe_result.html',
             success=False,
-            message=t('This unsubscribe link is invalid or has expired. Please open ShadeMatch and update your email preferences from your account.'),
+            message=t('This unsubscribe link is invalid or has expired. Daily reminder emails have ended.'),
         )
 
     user = User.query.get(user_id)
@@ -1702,8 +1738,9 @@ def user_email_settings():
     if not user:
         return jsonify({'status': 'error', 'message': t('User not found')}), 404
 
-    if 'email_opt_in_reminders' in data:
-        user.email_opt_in_reminders = bool(data.get('email_opt_in_reminders'))
+    # Keep accepting opt-outs without letting old clients re-enable reminders.
+    if data.get('email_opt_in_reminders') is False:
+        user.email_opt_in_reminders = False
     if 'email' in data:
         email = _normalize_email(data.get('email'))
         if data.get('email') and not email:
@@ -5518,27 +5555,6 @@ CTA_PUSH_MAXED = [
      'body': 'You\'ve mastered every shade. Defend your streak with one mix today.'},
 ]
 
-CTA_EMAIL_SUBJECT_STREAK = [
-    '🔥 Your {streak}-day streak is on the line',
-    'Day {streak}: don\'t stop now',
-    'One mix keeps the streak alive',
-    'Your streak survived {streak} days. Then came today.',
-]
-
-CTA_EMAIL_SUBJECT_MATCH_CONTINUE = [
-    'Your match is paused at round {round}/{total}',
-    'Round {round} of {total} is waiting for you',
-    'Finish your match — you\'re at round {round} of {total}',
-    'An open match is about to expire…',
-]
-
-CTA_EMAIL_SUBJECT_GENERIC = [
-    'A fresh 10-round match is ready',
-    'Your next match is drawn 🎨',
-    '10 colors, one match, a few minutes',
-    'New match, new colors — come mix',
-]
-
 
 def _pick_daily_cta(pool, user_id):
     """Deterministic daily rotation: same user + same day → same message."""
@@ -5548,7 +5564,7 @@ def _pick_daily_cta(pool, user_id):
 
 @main.route('/push/send-daily', methods=['POST'])
 def push_send_daily():
-    """Cron-triggered endpoint to send daily challenge reminders."""
+    """Run daily housekeeping and Web Push only. Daily email has ended."""
     secret = request.headers.get('X-Cron-Secret') or (request.get_json({}) or {}).get('secret')
     cron_secret = os.environ.get('PUSH_CRON_SECRET', '')
     # An unset server secret must fail closed, never match an empty client value.
@@ -5583,12 +5599,9 @@ def push_send_daily():
     sent = 0
     failed = 0
     dead_endpoints = []
-    email_sent = 0
-    email_failed = 0
-    email_skipped_unverified = 0
 
     def _build_personalized_context(user_id):
-        """Compute per-user reminder context, shared by push + email channels.
+        """Compute per-user push reminder context.
 
         Returns a dict with: ``is_maxed_out``, ``active_match`` (resumable
         match snapshot or None), ``completed``, ``total``,
@@ -5656,85 +5669,6 @@ def push_send_daily():
             'icon': '/static/icons/icon-192.png',
         }
 
-    def _build_email_reminder_context(user):
-        """Build the rich Jinja context consumed by the daily reminder email.
-
-        All copy is rendered in the RECIPIENT's language (User.locale) via
-        t_for — the cron request's own locale is irrelevant here.
-        """
-        loc = user.locale or 'en'
-        ctx = _build_personalized_context(user.id)
-        cta_url = email_utils.base_url(request.url_root) + '/'
-        fields = _cta_fields(ctx, locale=loc)
-
-        def _subject(pool):
-            # Streak-danger copy wins whenever there is a streak worth guarding.
-            if ctx['current_streak'] >= 3:
-                pool = CTA_EMAIL_SUBJECT_STREAK
-            return t_for(loc, _pick_daily_cta(pool, user.id), **fields)
-
-        stats = []
-        if ctx['current_streak']:
-            stats.append({
-                'label': t_for(loc, 'Day streak'),
-                'value': f"{ctx['current_streak']}🔥" if ctx['current_streak'] >= 3 else str(ctx['current_streak']),
-            })
-        if ctx.get('matches_completed'):
-            stats.append({'label': t_for(loc, 'Matches played'), 'value': str(ctx['matches_completed'])})
-        if ctx.get('completed'):
-            stats.append({'label': t_for(loc, 'Colors completed'),
-                          'value': f"{ctx['completed']}/{ctx['total']}"})
-
-        if ctx['is_maxed_out']:
-            return {
-                'subject': _subject(CTA_EMAIL_SUBJECT_GENERIC),
-                'eyebrow': t_for(loc, 'You mastered the palette'),
-                'headline': t_for(loc, 'Keep your streak alive today'),
-                'subhead': t_for(loc, 'Every color in the catalog is mastered. A single mix today keeps your run going — go for a personal best Delta-E?'),
-                'preheader': t_for(loc, 'A quick mix today protects your streak.'),
-                'cta_url': cta_url,
-                'cta_label': t_for(loc, 'Play a match →'),
-                'stats': stats,
-                'tip': t_for(loc, 'Even a 30-second attempt counts toward your streak.'),
-            }
-
-        am = ctx.get('active_match')
-        if am:
-            swatch_hex = None
-            if am.get('target_rgb'):
-                r, g, b = am['target_rgb']
-                swatch_hex = f"#{r:02X}{g:02X}{b:02X}"
-            out = {
-                'subject': _subject(CTA_EMAIL_SUBJECT_MATCH_CONTINUE),
-                'eyebrow': t_for(loc, 'Your open match'),
-                'headline': t_for(loc, 'Round {round} of {total} is waiting, {user_id}',
-                                  round=am['round_no'], total=am['round_count'], user_id=user.id),
-                'subhead': t_for(loc, 'Ten colors, one from every color family. One sitting finishes the match — after 3 idle days it counts as abandoned.'),
-                'preheader': t_for(loc, 'Your match is paused at round {round} of {total} — pick it up.',
-                                   round=am['round_no'], total=am['round_count']),
-                'cta_url': cta_url,
-                'cta_label': t_for(loc, 'Continue your match →'),
-                'stats': stats,
-                'tip': t_for(loc, 'Match the lightness first, then nudge the hue — a single drop can change everything.'),
-            }
-            if swatch_hex:
-                out['swatch_hex'] = swatch_hex
-                out['swatch_label'] = am.get('target_name') or ''
-                out['swatch_caption'] = t_for(loc, 'the next target in your match')
-            return out
-
-        return {
-            'subject': _subject(CTA_EMAIL_SUBJECT_GENERIC),
-            'eyebrow': t_for(loc, "Today's match"),
-            'headline': t_for(loc, 'A fresh 10-round match is ready'),
-            'subhead': t_for(loc, 'Ten colors, one from every color family — mix them all and keep your streak alive.'),
-            'preheader': t_for(loc, 'Your next match is drawn — 10 rounds, a few minutes.'),
-            'cta_url': cta_url,
-            'cta_label': t_for(loc, 'Start your match →'),
-            'stats': stats,
-            'tip': t_for(loc, 'Aim for low Delta-E by tweaking one drop at a time.'),
-        }
-
     if push_ready:
         for sub in subs:
             payload_dict = _build_push_payload(sub.user_id)
@@ -5758,28 +5692,6 @@ def push_send_daily():
             except Exception:
                 failed += 1
 
-    reminder_users = User.query.filter(
-        User.email.isnot(None),
-        User.email_opt_in_reminders.is_(True),
-    ).all()
-    for user in reminder_users:
-        if not user.email_verified_at:
-            email_skipped_unverified += 1
-            continue
-        try:
-            email_ctx = _build_email_reminder_context(user)
-            email_utils.send_daily_reminder_email(
-                to_email=user.email,
-                user_id=user.id,
-                context=email_ctx,
-                request_url_root=request.url_root,
-                locale=(user.locale or 'en'),
-            )
-            email_sent += 1
-        except Exception as exc:
-            print(f'email reminder send failed for user {user.id}: {exc}')
-            email_failed += 1
-
     if dead_endpoints:
         PushSubscription.query.filter(PushSubscription.endpoint.in_(dead_endpoints)).delete(synchronize_session=False)
         db.session.commit()
@@ -5791,9 +5703,10 @@ def push_send_daily():
         'sent': sent,
         'failed': failed,
         'cleaned': len(dead_endpoints),
-        'email_sent': email_sent,
-        'email_failed': email_failed,
-        'email_skipped_unverified': email_skipped_unverified,
+        # Preserve the cron response contract for existing monitors.
+        'email_sent': 0,
+        'email_failed': 0,
+        'email_skipped_unverified': 0,
         'matches_abandoned': matches_abandoned,
     })
 

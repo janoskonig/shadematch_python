@@ -191,6 +191,7 @@ def send_email(
     *,
     html: str,
     text: str,
+    reply_to: Optional[str] = None,
     list_unsubscribe_url: Optional[str] = None,
     one_click_unsubscribe: bool = False,
     transactional: bool = True,
@@ -221,7 +222,7 @@ def send_email(
     msg['Subject'] = subject
     msg['From'] = formataddr((from_display_name(), sender_email))
     msg['To'] = to_email
-    msg['Reply-To'] = sender_email
+    msg['Reply-To'] = reply_to or sender_email
     msg['Date'] = formatdate(localtime=True)
     msg['Message-ID'] = make_msgid('shadematch', domain=sender_domain)
     msg['MIME-Version'] = '1.0'
@@ -254,6 +255,18 @@ def send_email(
 
 
 # ── Convenience: high-level builders for our standard emails ──────────────
+
+def send_player_message(*, to_email: str, reply_to: str, message: str) -> None:
+    """Forward a player's note without subscribing them or creating an account."""
+    send_email(
+        to_email=to_email,
+        reply_to=reply_to,
+        subject='ShadeMatch – üzenet egy játékostól',
+        text=f'{reply_to}\n\n{message}',
+        html=(f'<p><strong>{_html_escape(reply_to)}</strong></p>'
+              f'<p style="white-space:pre-wrap">{_html_escape(message)}</p>'),
+    )
+
 
 def send_verification_email(*, to_email: str, verify_url: str, ttl_hours: int, username: Optional[str] = None,
                             locale: Optional[str] = None) -> None:

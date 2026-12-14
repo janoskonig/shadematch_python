@@ -2425,7 +2425,6 @@ document.addEventListener('DOMContentLoaded', function () {
             else localStorage.removeItem('userNickname');
             if (data.email) localStorage.setItem('userEmail', data.email);
             localStorage.setItem('userEmailVerified', data.email_verified ? '1' : '0');
-            localStorage.setItem('emailOptInReminders', data.email_opt_in_reminders ? '1' : '0');
             window.currentUserId = userId;
             document.getElementById('userModal').style.display = 'none';
             resetMix();

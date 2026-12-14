@@ -99,14 +99,14 @@
 
     <h1>{{ t('Privacy Policy') }}</h1>
 
-    <p><strong>{{ t('Last Updated:') }}</strong> {{ t('8 July 2026') }}</p>
+    <p><strong>{{ t('Last Updated:') }}</strong> {{ t('14 December 2026') }}</p>
 
     <h2>{{ t('1. Introduction') }}</h2>
     <p>
         {{ t('This Privacy Policy explains how ShadeMatch ("we", "our", or "us") collects, uses, and protects your information when you use our color vision testing and color mixing application. This research has been approved by the Semmelweis University Regional and Institutional Committee of Science and Research Ethics under approval number SE RKEB 167/2025.') }}
     </p>
 
-    <p><strong>{{ t('Important:') }}</strong> {{ t('Most research data is stored under a pseudonymous user ID. If you provide an email address, it is stored separately and used only for account recovery and optional reminders.') }}</p>
+    <p><strong>{{ t('Important:') }}</strong> {{ t('Most research data is stored under a pseudonymous user ID. Your registration email address is stored separately for account verification and ID recovery.') }}</p>
 
     <h2>{{ t('2. Information We Collect') }}</h2>
 
@@ -116,7 +116,7 @@
         <li><strong>{{ t('User ID:') }}</strong> {{ t('A randomly generated 6-character identifier') }}</li>
         <li><strong>{{ t('Birthdate:') }}</strong> {{ t('For demographic analysis in color vision research') }}</li>
         <li><strong>{{ t('Gender:') }}</strong> {{ t('For demographic analysis in color vision research') }}</li>
-        <li><strong>{{ t('Email (optional):') }}</strong> {{ t('Used for ID recovery and reminder emails if you opt in') }}</li>
+        <li><strong>{{ t('Registration email:') }}</strong> {{ t('Used for account verification and ID recovery') }}</li>
         <li><strong>{{ t('Email verification status:') }}</strong> {{ t('Timestamp indicating whether your email address is verified. Verification links use single-use, expiring tokens; we store only a cryptographic hash of the token.') }}</li>
         <li><strong>{{ t('Account Creation Date:') }}</strong> {{ t('Timestamp of user registration') }}</li>
         <li><strong>{{ t('Consent record:') }}</strong> {{ t("When you agree to take part, we store an audit record of that agreement: the consent version, a hash of the exact consent text you were shown, the agreement timestamp, your browser's language setting, and its user-agent string") }}</li>
@@ -166,13 +166,16 @@
     <h3>{{ t('2.7 Push Notification Data') }}</h3>
     <p>{{ t('If you enable optional push reminders, your browser creates a push subscription and we store its delivery endpoint and encryption keys, linked to your pseudonymous user ID. We use it only to send the reminders you asked for. You can revoke this at any time in your browser or device notification settings, which invalidates the subscription; you can also ask us to delete it.') }}</p>
 
+    <h3>{{ t('2.8 Contact Form') }}</h3>
+    <p>{{ t('The contact form emails your message and email address to the principal investigator so they can reply. The app does not save these messages or add them to the research data.') }}</p>
+
     <h2>{{ t('3. How We Use Your Information') }}</h2>
     <p>{{ t('We use your information for the following purposes:') }}</p>
     <ul>
         <li><strong>{{ t('Research:') }}</strong> {{ t('To study color vision and color mixing performance') }}</li>
         <li><strong>{{ t('Application Functionality:') }}</strong> {{ t('To provide personalized color testing experiences') }}</li>
         <li><strong>{{ t('Email Recovery:') }}</strong> {{ t('To send secure links so you can recover your user ID') }}</li>
-        <li><strong>{{ t('Reminders:') }}</strong> {{ t('To send optional daily challenge reminders (by email or push notification) if you explicitly opt in') }}</li>
+        <li><strong>{{ t('Reminders:') }}</strong> {{ t('Daily reminder emails have ended. You can still opt in to push notifications on your device.') }}</li>
         <li><strong>{{ t('Analytics:') }}</strong> {{ t('To understand how users interact with our application') }}</li>
         <li><strong>{{ t('Improvement:') }}</strong> {{ t('To enhance our application and research methods') }}</li>
     </ul>
@@ -200,7 +203,7 @@
         <li><strong>cookie_consent:</strong> {{ t('Your consent preferences for different cookie categories') }}</li>
     </ul>
 
-    <p><strong>{{ t('Note:') }}</strong> {{ t('We do not use third-party analytics, marketing, or advertising cookies. All data collection is pseudonymous and for research purposes only.') }}</p>
+    <p><strong>{{ t('Note:') }}</strong> {{ t('We do not use third-party analytics, marketing, or advertising cookies.') }}</p>
 
     <h3>{{ t('4.4 Browser Local Storage') }}</h3>
     <p>{{ t("Besides cookies, the application stores data in your browser's local storage so you stay logged in and the app works offline-friendly. This includes your pseudonymous user ID, the registration details you entered (birthdate, gender, email), your chosen nickname (if any), reminder and interface preferences, and your latest color vision screening result. This data stays on your device; clearing your browser's site data removes it (you can log back in with your user ID).") }}</p>
@@ -238,7 +241,7 @@
         <li><strong>{{ t('Contact:') }}</strong> {{ t('Contact us with any questions about the research') }}</li>
     </ul>
 
-    <p><strong>{{ t('Note:') }}</strong> {{ t('For pseudonymous research-only records, direct identification may be limited. For email-related data, you may contact us to manage or remove reminder contact details.') }}</p>
+    <p><strong>{{ t('Note:') }}</strong> {{ t('For pseudonymous research-only records, direct identification may be limited. You can contact us to update or remove your email address.') }}</p>
 
     <h2>{{ t('8. Data Retention') }}</h2>
     <p>{{ t('We retain pseudonymous research data for as long as necessary to:') }}</p>
@@ -249,7 +252,7 @@
         <li>{{ t('Support future research in color vision') }}</li>
     </ul>
 
-    <p><strong>{{ t('Note:') }}</strong> {{ t('Email contact data is retained only while needed for reminders/recovery and can be removed on request where permitted.') }}</p>
+    <p><strong>{{ t('Note:') }}</strong> {{ t('Your registration email address is retained only while needed for account verification and ID recovery and can be removed on request where permitted.') }}</p>
 
     <h2>{{ t('9. Age Requirements') }}</h2>
     <p>{{ t('This research application is intended for adults aged 18 and above. We do not knowingly collect data from individuals under 18 years of age. If you are under 18, please do not use this application.') }}</p>
@@ -270,7 +273,7 @@
     </div>
 
     <div class="last-updated">
-        <p>{{ t('This Privacy Policy was last updated on 8 July 2026.') }}</p>
+        <p>{{ t('This Privacy Policy was last updated on 14 December 2026.') }}</p>
     </div>
 </div>
 {% endblock %}

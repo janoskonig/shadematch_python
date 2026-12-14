@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('ShadeMatch — Match Real Paint Colours') }}{% endblock %}
+{% block title %}{{ t('We’re sunsetting ShadeMatch') }}{% endblock %}
 
 {% block og %}
 {% if challenge_og %}
@@ -14,11 +14,20 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-{% else %}{{ super() }}{% endif %}
+{% else %}
+    <meta name="description" content="{{ t('Thank you for playing! If you’d like to keep playing, send me a message.') }}">
+    <meta property="og:site_name" content="ShadeMatch">
+    <meta property="og:title" content="{{ t('We’re sunsetting ShadeMatch') }}">
+    <meta property="og:description" content="{{ t('Thank you for playing! If you’d like to keep playing, send me a message.') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.url_root }}">
+    <meta property="og:image" content="{{ url_for('static', filename='icons/icon-512.png', _external=True) }}">
+{% endif %}
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=20260722-nobar">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sunset.css') }}?v=1">
 <style>
 /* ── Language pill (header + guest modal) ─────────────────── */
 .lang-pill {
@@ -312,6 +321,7 @@
 {% endblock %}
 
 {% block content %}
+  {% include '_sunset.html' %}
   {% if challenge %}
   <script>window.__challenge = {{ challenge|tojson }};</script>
   {% elif challenge_missing %}
@@ -338,6 +348,7 @@
         </ul>
       </div>
       <p class="modal-alt-text" style="text-align: left; margin-bottom: var(--space-md);">
+        {{ t('Daily reminder emails have ended.') }}
         {{ t('Read our') }} <a href="/privacy-policy" target="_blank" rel="noopener">{{ t('Privacy Policy') }}</a> {{ t('for full details.') }}
       </p>
       <label class="form-label" for="researchConsentCheckbox" style="display:flex; align-items:flex-start; gap:8px; text-align:left; margin-bottom: var(--space-md); cursor:pointer;">
@@ -364,14 +375,8 @@
             <div id="birthdateError" style="display:none; color:var(--accent-danger); margin-top:var(--space-xs); font-size:var(--font-size-sm);"></div>
           </div>
           <div class="form-group">
-            <label for="userEmail" class="form-label">{{ t('Email (for reminders and ID recovery)') }}</label>
+            <label for="userEmail" class="form-label">{{ t('Email for ID recovery') }}</label>
             <input type="email" id="userEmail" class="form-input" required placeholder="you@example.com">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="emailOptIn">
-              <input type="checkbox" id="emailOptIn" checked>
-              {{ t('I want daily reminder emails') }}
-            </label>
           </div>
           <div class="form-group">
             <label class="form-label">{{ t('Gender') }}</label>
@@ -439,7 +444,7 @@
       <div id="postRegisterSection" style="display:none;">
         <div style="text-align:center;margin-bottom:var(--space-md);">
           <div style="font-size:2.5rem;margin-bottom:12px;">🔔</div>
-          <h2 class="modal-title">{{ t('Enable daily reminders?') }}</h2>
+          <h2 class="modal-title">{{ t('Enable daily push notifications?') }}</h2>
           <p class="modal-subtitle">{{ t('Get notified when the daily challenge goes live — one tap, turn off any time.') }}</p>
         </div>
         <button id="postRegPushBtn" class="btn btn-primary btn-full btn-lg"
@@ -485,6 +490,7 @@
         </p>
       </div>
       <button id="guestTryBtn" class="btn btn-primary btn-full btn-lg">{{ t('Try one round') }}</button>
+      <button type="button" class="btn btn-full btn-tertiary" data-open-contact>{{ t('Message János about the shutdown') }}</button>
       <div class="modal-divider"></div>
       <p class="modal-alt-text">
         <button id="guestRegisterBtn" type="button" class="btn-link">{{ t('Create an ID') }}</button>
@@ -521,8 +527,8 @@
     <div class="modal-card">
       <div style="text-align:center;margin-bottom:var(--space-md);">
         <div style="font-size:2.5rem;margin-bottom:12px;">🔔</div>
-        <h2 class="modal-title">Enable daily reminders?</h2>
-        <p class="modal-subtitle">Get notified when the daily challenge goes live — one tap, turn off any time.</p>
+        <h2 class="modal-title">{{ t('Enable daily push notifications?') }}</h2>
+        <p class="modal-subtitle">{{ t('Get notified when the daily challenge goes live — one tap, turn off any time.') }}</p>
       </div>
       <button id="pushNagEnableBtn" class="btn btn-primary btn-full btn-lg">{{ t('Enable reminders') }}</button>
       <button id="pushNagLaterBtn" class="btn btn-secondary btn-full" style="margin-top:8px;">{{ t('Not now') }}</button>
@@ -679,6 +685,7 @@
           <div class="overflow-menu" id="overflowMenu">
             <button class="btn-icon overflow-trigger" id="overflowTrigger" type="button" aria-label="{{ t('More options') }}">⋮</button>
             <div class="overflow-dropdown" id="overflowDropdown">
+              <button class="overflow-item" type="button" data-open-contact>{{ t('Message János about the shutdown') }}</button>
               <button id="restartBtn" class="overflow-item" type="button" disabled>{{ t('Restart all') }}</button>
               <button id="switchUserBtn" class="overflow-item" type="button">{{ t('Switch user') }}</button>
               <a href="/calibration" class="overflow-item" style="text-decoration:none;">👁 {{ t('Eye calibration') }}</a>
@@ -1128,7 +1135,6 @@
       e.preventDefault();
       var birthdate = document.getElementById('userBirthdate').value;
       var email = document.getElementById('userEmail').value;
-      var emailOptIn = document.getElementById('emailOptIn').checked;
       var gender = document.getElementById('userGender').value;
       if (!gender) {
         var checked = document.querySelector('input[name="gender"]:checked');
@@ -1163,7 +1169,6 @@
           gender: gender,
           email: email,
           nickname: nickname,
-          email_opt_in_reminders: emailOptIn,
           consent_version: researchConsent.version || '',
           consent_agreed_at: researchConsent.agreedAt || null
         })
@@ -1173,8 +1178,7 @@
         if (data.status === 'success') {
           // Log the new participant in immediately and send them straight into
           // the colour-vision test — no email-verification gate up front. The
-          // verification email is still sent by /register (for reminders and ID
-          // recovery); the game shows a non-blocking "verify your email" nudge.
+          // verification email is still sent by /register for login and ID recovery.
           localStorage.removeItem('pendingVerifyUserId');
           localStorage.setItem('userId', data.userId);
           localStorage.setItem('userBirthdate', birthdate);
@@ -1183,7 +1187,6 @@
           else localStorage.removeItem('userNickname');
           if (email) localStorage.setItem('userEmail', email);
           localStorage.setItem('userEmailVerified', '0');
-          localStorage.setItem('emailOptInReminders', emailOptIn ? '1' : '0');
           // Offer push reminders before moving on — only where web push can
           // actually work (iOS Safari tabs lack the Notification API).
           if ('Notification' in window && 'serviceWorker' in navigator &&
@@ -1286,7 +1289,7 @@
           if (Notification.permission === 'denied') return;
           window.setCta && window.setCta('push', {
             icon: '🔔',
-            labelHtml: t('Daily reminders'),
+            labelHtml: t('Daily push notifications'),
             reasonHtml: t('Get notified when the daily challenge goes live — one tap, turn off any time.'),
             actionLabel: t('Enable'),
             onAction: function() { window.requestPushPermission && window.requestPushPermission(); },
@@ -1343,12 +1346,11 @@
     /* ---- Email verification ---- */
     var email = localStorage.getItem('userEmail');
     var verified = localStorage.getItem('userEmailVerified') === '1';
-    var optedIn = localStorage.getItem('emailOptInReminders') === '1';
-    if (uid && email && optedIn && !verified) {
+    if (uid && email && !verified) {
       window.setCta && window.setCta('emailVerify', {
         icon: '✉️',
         labelHtml: t('Email not verified'),
-        reasonHtml: t('Please verify your email to receive reminder emails.'),
+        reasonHtml: t('Please verify your email before logging in.'),
         actionLabel: t('Resend email'),
         onAction: function() {
           fetch('/email/verification/request', {
@@ -1443,9 +1445,10 @@
 {% block extra_js %}
   <script src="{{ url_for('static', filename='guide.js') }}?v=20260709-i18n1"></script>
   <script src="{{ url_for('static', filename='mixbox.js') }}?v=20260330"></script>
-  <script type="module" src="{{ url_for('static', filename='main.js') }}?v=20261023-cohort-10x10"></script>
+  <script type="module" src="{{ url_for('static', filename='main.js') }}?v=20261214-sunset"></script>
 
   <footer class="app-footer">
+    <button type="button" class="btn-link" data-open-contact>{{ t('Message János about the shutdown') }}</button>
     <p><strong>S.H.A.D.E.</strong> — Study of Human Accuracy in Digital Experiments</p>
     <p><a href="/share">▦ {{ t('Share ShadeMatch') }}</a></p>
     <p><a href="/research">🔬 {{ t('What we are learning') }}</a></p>

@@ -1,0 +1,118 @@
+<dialog id="sunsetNotice" aria-labelledby="sunsetTitle" aria-describedby="sunsetIntro">
+  <div class="sunset-sky" tabindex="-1" autofocus>
+    <svg viewBox="0 0 520 126" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="evening" x2="0" y2="1">
+          <stop stop-color="#f8a190"/><stop offset="1" stop-color="#ffdc96"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#evening)" d="M0 0h520v126H0z"/>
+      <circle cx="260" cy="85" r="52" fill="#fff1bc"/>
+      <path fill="#ed845a" d="M0 61Q60 33 154 78T356 85Q456 25 520 54V126H0Z"/>
+      <path fill="#c45657" d="M0 74Q88 34 202 94T416 90Q485 56 520 67V126H0Z"/>
+      <path fill="#863f59" d="M0 90Q104 67 196 108T398 101Q487 61 520 89V126H0Z"/>
+      <path fill="#472e47" d="M0 97Q82 121 158 111T330 119Q414 126 520 89V126H0Z"/>
+    </svg>
+    <a class="sunset-lang" href="?lang={{ 'en' if locale == 'hu' else 'hu' }}#contact"
+       lang="{{ 'en' if locale == 'hu' else 'hu' }}">{{ 'English' if locale == 'hu' else 'Magyar' }}</a>
+    <button class="sunset-close" type="button" aria-label="{{ t('Close') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="18" height="18" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </button>
+  </div>
+  <div class="sunset-content">
+    <h1 id="sunsetTitle">{{ t('We’re sunsetting ShadeMatch') }}</h1>
+    <p id="sunsetIntro">{{ t('Thank you for playing! If you’d like to keep playing, send me a message.') }}</p>
+    <p class="sunset-signature">{{ t('János König') }}</p>
+    <form id="contactForm" action="{{ url_for('main.contact') }}" method="post">
+      <label>{{ t('Your email address') }}
+        <input class="form-input" type="email" name="email" autocomplete="email" required maxlength="254">
+      </label>
+      <label>{{ t('Your message') }}
+        <textarea class="form-input" name="message" rows="3" maxlength="1000" required
+          placeholder="{{ t('I’d love to keep playing ShadeMatch…') }}"></textarea>
+      </label>
+      <input type="text" name="website" hidden autocomplete="off" tabindex="-1">
+      <p id="contactError" role="alert" hidden>
+        <span></span> <a href="mailto:{{ research_contact_email }}">{{ research_contact_email }}</a>
+      </p>
+      <button class="btn btn-full" type="submit">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10l8 3 3 8zM11 13L21 3"/></svg>
+        <span>{{ t('Send message') }}</span>
+      </button>
+    </form>
+    <p id="contactSuccess" role="status" tabindex="-1" hidden>{{ t('Message sent. Thank you for getting in touch!') }}</p>
+  </div>
+</dialog>
+<noscript>
+  <div class="modal-overlay" style="z-index:21000;">
+    <div class="modal-card">
+      <h1 class="modal-title">{{ t('We’re sunsetting ShadeMatch') }}</h1>
+      <p>{{ t('Thank you for playing! If you’d like to keep playing, send me a message.') }}</p>
+      <a href="mailto:{{ research_contact_email }}">{{ research_contact_email }}</a>
+    </div>
+  </div>
+</noscript>
+<script>
+(() => {
+  const notice = document.getElementById('sunsetNotice');
+  const form = document.getElementById('contactForm');
+  const submit = form.querySelector('button');
+  const error = document.getElementById('contactError');
+  const success = document.getElementById('contactSuccess');
+  const key = 'shadeMatchSunsetDismissed';
+  const open = () => {
+    if (notice.open) return;
+    if (!success.hidden) {
+      success.hidden = true;
+      form.hidden = false;
+      submit.disabled = false;
+      submit.querySelector('span').textContent = t('Send message');
+    }
+    notice.showModal();
+  };
+  notice.querySelector('.sunset-close').onclick = () => notice.close();
+  notice.addEventListener('close', () => {
+    try { sessionStorage.setItem(key, '1'); } catch {}
+    if (location.hash === '#contact') history.replaceState(null, '', location.pathname + location.search);
+  });
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-open-contact]')) open();
+  });
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#contact') open();
+  });
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(key) === '1'; } catch {}
+  if (!dismissed || location.hash === '#contact') open();
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    error.hidden = true;
+    const label = submit.querySelector('span');
+    submit.disabled = true;
+    label.textContent = t('Sending…');
+    let feedback = t('Couldn’t send your message. Try again or email me directly.');
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (response.ok && (await response.json()).status === 'success') {
+        form.reset();
+        form.hidden = true;
+        success.hidden = false;
+        if (notice.open) success.focus();
+        return;
+      }
+      if (response.status === 400) feedback = t('Check your email address and enter a short message.');
+      if (response.status === 429) feedback = t('Please wait a few minutes or email me directly.');
+    } catch { /* Keep the draft and offer direct email if the server is unreachable. */ }
+    error.querySelector('span').textContent = feedback;
+    error.hidden = false;
+    submit.disabled = false;
+    label.textContent = t('Send message');
+  });
+})();
+</script>

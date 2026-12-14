@@ -1,0 +1,74 @@
+/* The notice sits above the game's onboarding without changing its layout. */
+html:has(#sunsetNotice[open]) { overflow: hidden; }
+#sunsetNotice {
+  width: min(520px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #352437;
+  background: #fffcf8;
+  box-shadow: 0 15px 65px #52273c22, 0 2px 6px #52273c0f;
+}
+#sunsetNotice::backdrop { background: #f5ede6; }
+.sunset-sky { position: relative; outline: none; }
+.sunset-sky > svg { width: 100%; height: clamp(90px, 16vh, 126px); }
+.sunset-close, .sunset-lang {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 12px;
+  height: 38px;
+  border: 0;
+  border-radius: 40px;
+  background: #fffcf8e6;
+  color: inherit;
+  cursor: pointer;
+}
+.sunset-close { right: 12px; width: 38px; }
+.sunset-lang { left: 12px; padding: 0 14px; font-size: .82rem; font-weight: 800; text-decoration: none; }
+.sunset-close:hover, .sunset-lang:hover { background: white; }
+.sunset-content { padding: clamp(18px, 5vw, 32px); }
+#sunsetTitle {
+  font-size: clamp(1.48rem, 6.7vw, 2rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+#sunsetIntro { margin-top: 12px; line-height: 1.45; text-wrap: balance; }
+.sunset-signature { font-weight: 800; color: #894052; }
+#contactForm { margin-top: 20px; }
+#contactForm label { display: block; margin-bottom: 14px; font-size: .88rem; font-weight: 800; }
+#contactForm .form-input { display: block; margin-top: 4px; font-weight: 400; resize: vertical; }
+#contactForm .form-input:focus { border-color: #94465e; box-shadow: 0 0 0 3px #94465e22; }
+#contactForm .btn { background: #472e47; color: white; }
+#contactForm .btn:hover { background: #703753; }
+#contactError, #contactSuccess {
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: .9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#contactError { background: #fce8e2; color: #862139; }
+#contactError a { color: inherit; }
+#contactSuccess { background: #dcf4e3; color: #215238; }
+[data-open-contact] { white-space: normal; }
+#overflowDropdown { max-height: 72dvh; overflow-y: auto; }
+@media (max-height: 650px) {
+  .sunset-sky > svg { height: 74px; }
+  .sunset-content { padding: 14px 18px; }
+  #sunsetTitle { font-size: 1.23rem; }
+  #sunsetIntro { margin-top: 8px; font-size: .92rem; }
+  .sunset-signature { margin-top: 4px; }
+  #contactForm { margin-top: 12px; }
+  #contactForm label { margin-bottom: 10px; }
+  #contactForm textarea { height: 72px; }
+}

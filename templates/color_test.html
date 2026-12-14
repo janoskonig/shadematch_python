@@ -303,7 +303,6 @@
         const bd = localStorage.getItem('userBirthdate');
         const g = localStorage.getItem('userGender');
         const email = localStorage.getItem('userEmail');
-        const emailOptIn = localStorage.getItem('emailOptInReminders') === '1';
         if (!bd || !g) return;
         if (!email) {
           const rm = document.getElementById('resultMessage');
@@ -317,7 +316,6 @@
             birthdate: bd,
             gender: g,
             email,
-            email_opt_in_reminders: emailOptIn,
           }),
         });
         const d = await r.json();
