@@ -1,0 +1,74 @@
+<dialog class="modal-card" id="contactDialog" aria-labelledby="contactTitle">
+  <button class="video-close" type="button" aria-label="{{ t('Close') }}">×</button>
+  <h2 class="modal-title" id="contactTitle">{{ t('Message János') }}</h2>
+  <form id="contactForm" action="{{ url_for('main.contact') }}" method="post">
+    <label>{{ t('Your email address') }}
+      <input class="form-input" type="email" name="email" autocomplete="email" required maxlength="254">
+    </label>
+    <label>{{ t('Your message') }}
+      <textarea class="form-input" name="message" rows="3" maxlength="1000" required></textarea>
+    </label>
+    <input type="text" name="website" hidden autocomplete="off" tabindex="-1">
+    <p id="contactError" role="alert" hidden>
+      <span></span> <a href="mailto:{{ research_contact_email }}">{{ research_contact_email }}</a>
+    </p>
+    <button class="btn btn-primary btn-full" type="submit">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10l8 3 3 8zM11 13L21 3"/></svg>
+      <span>{{ t('Send message') }}</span>
+    </button>
+  </form>
+  <p id="contactSuccess" role="status" tabindex="-1" hidden>{{ t('Message sent. Thank you for getting in touch!') }}</p>
+</dialog>
+<script>
+(() => {
+  const dialog = document.getElementById('contactDialog');
+  const form = document.getElementById('contactForm');
+  const submit = form.querySelector('button');
+  const error = document.getElementById('contactError');
+  const success = document.getElementById('contactSuccess');
+  dialog.querySelector('.video-close').onclick = () => dialog.close();
+  document.querySelectorAll('[data-open-contact]').forEach(button => {
+    button.addEventListener('click', () => {
+      // The menu closes on click. Give the dialog a visible focus return target.
+      if (button.closest('#overflowDropdown')) document.getElementById('overflowTrigger').focus();
+      if (!success.hidden) {
+        success.hidden = true;
+        form.hidden = false;
+        submit.disabled = false;
+        submit.querySelector('span').textContent = t('Send message');
+      }
+      dialog.showModal();
+    });
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    error.hidden = true;
+    const label = submit.querySelector('span');
+    submit.disabled = true;
+    label.textContent = t('Sending…');
+    let feedback = t('Couldn’t send your message. Try again or email me directly.');
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (response.ok && (await response.json()).status === 'success') {
+        form.reset();
+        form.hidden = true;
+        success.hidden = false;
+        if (dialog.open) success.focus();
+        return;
+      }
+      if (response.status === 400) feedback = t('Check your email address and enter a short message.');
+      if (response.status === 429) feedback = t('Please wait a few minutes or email me directly.');
+    } catch { /* Keep the draft and offer direct email if the server is unreachable. */ }
+    error.querySelector('span').textContent = feedback;
+    error.hidden = false;
+    submit.disabled = false;
+    label.textContent = t('Send message');
+  });
+})();
+</script>

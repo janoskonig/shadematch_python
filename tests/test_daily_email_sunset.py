@@ -34,15 +34,19 @@ def client(monkeypatch):
         yield app.test_client()
 
 
-@pytest.mark.parametrize('locale,title,button', [
-    ('en', 'We’re sunsetting ShadeMatch', 'Send message'),
-    ('hu', 'Leállítjuk a ShadeMatch alkalmazást', 'Üzenet küldése'),
+@pytest.mark.parametrize('locale,title,play', [
+    ('en', 'ShadeMatch — Match Real Paint Colours', 'Try one round'),
+    ('hu', 'ShadeMatch — Keverd ki a valódi festékszíneket', 'Kipróbálok egy kört'),
 ])
-def test_sunset_notice_and_contact_form_replace_reminder_signup(client, locale, title, button):
-    page = client.get('/?lang=' + locale).get_data(as_text=True)
-    assert f'<h1 id="sunsetTitle">{title}</h1>' in page
-    assert 'action="/api/contact" method="post"' in page
-    assert f'<span>{button}</span>' in page
+@pytest.mark.parametrize('path', ['/', '/c/missing'])
+def test_game_landing_without_shutdown_notice_or_reminder_signup(client, locale, title, play, path):
+    page = client.get(path + '?lang=' + locale).get_data(as_text=True)
+    assert f'<title>{title}</title>' in page
+    assert 'sunset' not in page.lower() and 'shutdown' not in page.lower()
+    assert 'Leállítjuk' not in page
+    assert f'>{play}</button>' in page
+    assert 'id="startBtn"' in page
+    assert 'id="contactDialog"' in page and 'data-open-contact' in page
     assert 'id="emailOptIn"' not in page
     assert 'id="recoverIdForm"' in page
 

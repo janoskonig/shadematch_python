@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ t('We’re sunsetting ShadeMatch') }}{% endblock %}
+{% block title %}{{ t('ShadeMatch — Match Real Paint Colours') }}{% endblock %}
 
 {% block og %}
 {% if challenge_og %}
@@ -14,20 +14,11 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-{% else %}
-    <meta name="description" content="{{ t('Thank you for playing! If you’d like to keep playing, send me a message.') }}">
-    <meta property="og:site_name" content="ShadeMatch">
-    <meta property="og:title" content="{{ t('We’re sunsetting ShadeMatch') }}">
-    <meta property="og:description" content="{{ t('Thank you for playing! If you’d like to keep playing, send me a message.') }}">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ request.url_root }}">
-    <meta property="og:image" content="{{ url_for('static', filename='icons/icon-512.png', _external=True) }}">
-{% endif %}
+{% else %}{{ super() }}{% endif %}
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=20260722-nobar">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/sunset.css') }}?v=1">
 <style>
 /* ── Language pill (header + guest modal) ─────────────────── */
 .lang-pill {
@@ -317,11 +308,22 @@
   .perfect-overlay, .perfect-overlay-inner { transition: none; }
   .perfect-overlay.is-visible .perfect-overlay-inner { transform: scale(1); }
 }
+
+#contactDialog {
+  position: fixed; margin: auto; border: 0;
+  max-height: 90vh; max-height: 90dvh; overflow-y: auto;
+}
+#contactDialog::backdrop { background: rgba(0,0,0,0.45); }
+#contactTitle { padding-right: var(--touch-min); }
+#contactForm .form-input { display: block; margin-top: var(--space-xs); resize: vertical; }
+#contactForm label { display: block; margin-bottom: var(--space-md); font-weight: 700; }
+#contactError { color: #96243b; overflow-wrap: anywhere; margin-bottom: var(--space-md); }
+#contactError a { color: inherit; }
+#overflowDropdown { max-height: 72dvh; overflow-y: auto; }
 </style>
 {% endblock %}
 
 {% block content %}
-  {% include '_sunset.html' %}
   {% if challenge %}
   <script>window.__challenge = {{ challenge|tojson }};</script>
   {% elif challenge_missing %}
@@ -490,7 +492,6 @@
         </p>
       </div>
       <button id="guestTryBtn" class="btn btn-primary btn-full btn-lg">{{ t('Try one round') }}</button>
-      <button type="button" class="btn btn-full btn-tertiary" data-open-contact>{{ t('Message János about the shutdown') }}</button>
       <div class="modal-divider"></div>
       <p class="modal-alt-text">
         <button id="guestRegisterBtn" type="button" class="btn-link">{{ t('Create an ID') }}</button>
@@ -685,7 +686,7 @@
           <div class="overflow-menu" id="overflowMenu">
             <button class="btn-icon overflow-trigger" id="overflowTrigger" type="button" aria-label="{{ t('More options') }}">⋮</button>
             <div class="overflow-dropdown" id="overflowDropdown">
-              <button class="overflow-item" type="button" data-open-contact>{{ t('Message János about the shutdown') }}</button>
+              <button class="overflow-item" type="button" data-open-contact>{{ t('Message János') }}</button>
               <button id="restartBtn" class="overflow-item" type="button" disabled>{{ t('Restart all') }}</button>
               <button id="switchUserBtn" class="overflow-item" type="button">{{ t('Switch user') }}</button>
               <a href="/calibration" class="overflow-item" style="text-decoration:none;">👁 {{ t('Eye calibration') }}</a>
@@ -1445,13 +1446,14 @@
 {% block extra_js %}
   <script src="{{ url_for('static', filename='guide.js') }}?v=20260709-i18n1"></script>
   <script src="{{ url_for('static', filename='mixbox.js') }}?v=20260330"></script>
-  <script type="module" src="{{ url_for('static', filename='main.js') }}?v=20261214-sunset"></script>
+  <script type="module" src="{{ url_for('static', filename='main.js') }}?v=20261214-game"></script>
 
   <footer class="app-footer">
-    <button type="button" class="btn-link" data-open-contact>{{ t('Message János about the shutdown') }}</button>
+    <button type="button" class="btn-link" data-open-contact>{{ t('Message János') }}</button>
     <p><strong>S.H.A.D.E.</strong> — Study of Human Accuracy in Digital Experiments</p>
     <p><a href="/share">▦ {{ t('Share ShadeMatch') }}</a></p>
     <p><a href="/research">🔬 {{ t('What we are learning') }}</a></p>
     <p class="footer-copy">© 2024 König János, Labancz Laura</p>
   </footer>
+  {% include '_contact.html' %}
 {% endblock %}
